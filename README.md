@@ -46,7 +46,7 @@ echo $?     # 0=全过  1=编译  2=烧录  4=串口  5=停机  6=环境
 只想编译、不碰板子：
 
 ```bash
-python scripts/flash_loop.py --project . --dry-run      # 预检 + 编译 + 打印 sha256
+python scripts/flash_loop.py --project . --dry-run      # 预检（允许无探针）+ 编译 + 打印 sha256
 ```
 
 ---
@@ -60,7 +60,9 @@ python scripts/flash_loop.py --project . --dry-run      # 预检 + 编译 + 打�
 | `env_doctor.py --install-hints` | 只打印缺项的安装命令（含官网/镜像与"已验证"标记） | 同上 |
 | `env_doctor.py --probe-net` | 实测下载源连通性（决定用官方还是国内镜像） | 同上 |
 | `env_doctor.py --fix --yes` | 结束残留 `pyocd/openocd` 进程 | 同上 |
-| `flash_loop.py` | 编译→烧录→串口 闭环 | `0~6`（见下表） |
+| `env_doctor.py --project <目录>` | 指定要体检的 CMake 工程（否则从当前目录向上找） | 同上 |
+| `env_doctor.py --allow-no-probe` | 仅做编译预检时允许未连接探针 | 同上 |
+| `flash_loop.py` | 编译→烧录→串口 闭环（加 `--allow-unchanged` 可重烧同 sha256 产物） | `0~6`（见下表） |
 | `serial_probe.py --list` | 列出串口 | `0/4` |
 | `serial_probe.py --cmd PING --expect "@PONG"` | 文本令牌断言 | `0/4` |
 | `serial_probe.py --expect-hex "AA 55"` | **二进制帧头断言**（带 CRC 的私有协议用） | `0/4` |

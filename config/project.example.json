@@ -21,9 +21,10 @@
   "flash": {
     "backend": "openocd",
     "fallback": "pyocd",
+    "base_address": "0x08000000",
     "verify": true,
     "keep_halted": true,
-    "_comment": "backend 可填 openocd / pyocd；keep_halted=true 时烧完不自动 go，由 serial 阶段再释放"
+    "_comment": "backend 可填 openocd / pyocd；fallback 仅作参考（需手工传 --backend pyocd，避免掩盖 exit 2 硬件错误）；keep_halted=true 时烧完保持 halt，由 serial 阶段打开串口后再释放"
   },
 
   "serial": {

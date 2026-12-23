@@ -29,7 +29,7 @@ python scripts/serial_probe.py --port COM14 --baud 115200 \
 ```
 
 - 退出码 0 = 收到匹配；4 = 超时/打不开（对应 skill 的 exit 4）
-- 支持正则：`--expect "@PONG|@ERR 10"`、`--expect-re`
+- 子串匹配用 `--expect`；正则匹配用 `--expect-re "@PONG|@ERR 10"`（二者也可同时传，全部满足才算过）
 
 ### 2.2 守恒量断言（更强，能发现"部分丢字节"）
 
@@ -92,7 +92,7 @@ python scripts/serial_probe.py --port COM14 --cmd "STAT 1" --read-seconds 0.5
 
 # 关键回归：令牌 + 守恒量
 python scripts/serial_probe.py --port COM14 --cmd PING --expect "@PONG"
-python scripts/serial_probe.py --port COM14 --cmd "@RX" --read-seconds 0.5 --expect "ovf=0"
+python scripts/serial_probe.py --port COM14 --cmd "@RX" --timeout 1.5 --expect "ovf=0"
 ```
 
 **不要**用"串口有没有输出"当唯一判据：要做**内容断言**，否则一个只会打印 banner 的死固件也能骗过测试。

@@ -12,7 +12,7 @@
 | `Core/**` | **重写**（只保留 `/* USER CODE BEGIN */` 段） | 用户代码只能写在 USER CODE 段内 |
 | `Drivers/**` | **重写** | 不要手改 |
 | `cmake/stm32cubemx/CMakeLists.txt` | **重写** | 不要手改 |
-| **`cmake/gcc-arm-none-eabi.cmake`** | ⚠️ **重写** | **每次 Generate 后都要重新改成"硬编码/绝对路径"版** |
+| **`cmake/gcc-arm-none-eabi.cmake`** | ⚠️ **重写** | **每次 Generate 后都要重新改成 `find_program + XPACK_GCC_BIN` 版** |
 | `CMakeLists.txt`（顶层） | 不覆盖（*generated only once*） | 收录业务源码、加 include 都在这里 |
 | `Firmware/**`（自建业务目录） | **完全不管** | 业务代码放这里最安全 |
 | `CMakePresets.json` | 一般不覆盖 | 可加自定义预设 |

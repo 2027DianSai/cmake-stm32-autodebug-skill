@@ -67,17 +67,7 @@ def main(argv):
         print("[ERR] 缺少 --port（用 --list 查看可用串口）")
         return 4
 
-    try:
-        ser = serial.Serial(a.port, a.baud, timeout=0.05, write_timeout=1.0)
-    except Exception as e:                                  # noqa: BLE001
-        msg = str(e)
-        print("[ERR] 打不开 %s: %s" % (a.port, msg))
-        if "Permission" in msg or "拒绝访问" in msg:
-            print("      串口被占用：关掉上位机/串口助手，或 env_doctor.py 看 serial.busy")
-        elif "FileNotFound" in msg or "找不到" in msg:
-            print("      端口不存在：检查 USB 线/驱动，或换口")
-        return 4
-
+    # 先校验断言参数，避免打开串口后再失败导致句柄泄漏
     hexpat = None
     if a.expect_hex:
         hx = re.sub(r"[^0-9a-fA-F]", "", a.expect_hex)
@@ -86,7 +76,27 @@ def main(argv):
             return 4
         hexpat = bytes.fromhex(hx)
 
+    pat = None
+    if a.expect_re:
+        try:
+            pat = re.compile(a.expect_re)
+        except re.error as e:
+            print("[ERR] --expect-re 正则无效: %s" % e)
+            return 4
+
+    try:
+        ser = serial.Serial(a.port, a.baud, timeout=0.05, write_timeout=1.0)
+    except Exception as e:                                  # noqa: BLE001
+        msg = str(e)
+        print("[ERR] 打不开 %s: %s" % (a.port, msg))
+        if "Permission" in msg or "拒绝访问" in msg or "Access is denied" in msg:
+            print("      串口被占用：关掉上位机/串口助手，或 env_doctor.py 看 serial.busy")
+        elif "FileNotFound" in msg or "找不到" in msg:
+            print("      端口不存在：检查 USB 线/驱动，或换口")
+        return 4
+
     buf = bytearray()
+    elapsed = 0.0
     try:
         time.sleep(0.05)
         ser.reset_input_buffer()
@@ -96,23 +106,26 @@ def main(argv):
             time.sleep(0.02)
             print("[TX] %s" % c)
 
-        if a.read_seconds > 0 and not (a.expect or a.expect_re or hexpat):
-            t0 = time.time()
+        t0 = time.time()
+        has_assert = bool(a.expect or pat or hexpat is not None)
+        if a.read_seconds > 0 and not has_assert:
             while time.time() - t0 < a.read_seconds:
                 buf += ser.read(4096)
         else:
-            t0 = time.time()
-            pat = re.compile(a.expect_re) if a.expect_re else None
             while time.time() - t0 < a.timeout:
                 buf += ser.read(4096)
                 txt = buf.decode("utf-8", "replace")
-                if pat and pat.search(txt):
-                    break
-                if a.expect and a.expect in txt:
-                    break
-                if hexpat is not None and hexpat in bytes(buf):
+                checks = []
+                if a.expect:
+                    checks.append(a.expect in txt)
+                if pat:
+                    checks.append(bool(pat.search(txt)))
+                if hexpat is not None:
+                    checks.append(hexpat in bytes(buf))
+                if checks and all(checks):
                     break
                 time.sleep(0.01)
+        elapsed = time.time() - t0
     finally:
         try:
             ser.close()
@@ -129,20 +142,30 @@ def main(argv):
     else:
         print("[RX] （无数据）")
 
+    all_ok = True
+    has_any_assert = False
     if hexpat is not None:
-        n = bytes(buf).count(hexpat) if len(hexpat) >= 2 else 0
+        has_any_assert = True
+        n = bytes(buf).count(hexpat)
         ok = n > 0
+        all_ok = all_ok and ok
         print("[%s] 二进制帧头 %s 出现 %d 次（共 %d 字节 / %.2fs）"
-              % ("PASS" if ok else "FAIL", hexpat.hex(" ").upper(), n, len(buf), a.timeout))
-        return 0 if ok else 4
+              % ("PASS" if ok else "FAIL", hexpat.hex(" ").upper(), n, len(buf), elapsed))
 
-    if a.expect or a.expect_re:
-        ok = (a.expect in txt) if a.expect else bool(re.search(a.expect_re, txt))
-        print("[%s] 期望 %s" % ("PASS" if ok else "FAIL", a.expect or a.expect_re))
-        return 0 if ok else 4
+    if a.expect:
+        has_any_assert = True
+        ok = a.expect in txt
+        all_ok = all_ok and ok
+        print("[%s] 期望 %s" % ("PASS" if ok else "FAIL", a.expect))
 
-    if a.read_seconds > 0:
-        return 0 if buf else 4
+    if pat is not None:
+        has_any_assert = True
+        ok = bool(pat.search(txt))
+        all_ok = all_ok and ok
+        print("[%s] 正则 %s" % ("PASS" if ok else "FAIL", a.expect_re))
+
+    if has_any_assert:
+        return 0 if all_ok else 4
 
     return 0 if buf else 4
 

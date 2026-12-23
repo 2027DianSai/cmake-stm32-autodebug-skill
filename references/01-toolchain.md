@@ -110,6 +110,7 @@ set(ABI   "aapcs")
 ① config/project.json → paths.<tool>            （显式，最高优先）
 ② 环境变量            → CMSK_GCC / CMSK_GDB / CMSK_CMAKE / CMSK_NINJA
                         CMSK_PYTHON / CMSK_PYOCD / CMSK_OPENOCD
+                        （可选：CMSK_CUBEMX / CMSK_CUBEPROG / CMSK_CLION / CMSK_VSCODE）
 ③ PATH                → shutil.which
 ④ 常见安装位置（glob）：
    Windows:

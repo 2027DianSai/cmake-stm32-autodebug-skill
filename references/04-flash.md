@@ -27,6 +27,7 @@ openocd -s "<openocd_scripts>" \
 | F0 / F1 / F2 / F3 | `stm32f0x.cfg` / `stm32f1x.cfg` / `stm32f2x.cfg` / `stm32f3x.cfg` |
 | F4 / F7 | `stm32f4x.cfg` / `stm32f7x.cfg` |
 | G0 / G4 | `stm32g0x.cfg` / `stm32g4x.cfg` |
+| H5 | `stm32x5x_common.cfg`（见包内 target 配置） |
 | **H7** | `stm32h7x.cfg`（单 bank）/ `stm32h7x_dual_bank.cfg`（双 bank 器件） |
 | L0 / L1 | `stm32l0.cfg` / `stm32l1.cfg`（双 bank：`*_dual_bank.cfg`） |
 | L4 / L5 | `stm32l4x.cfg` / `stm32l5x.cfg` |

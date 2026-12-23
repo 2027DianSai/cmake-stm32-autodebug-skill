@@ -71,9 +71,10 @@ SPECS = {
         "label": "OpenOCD",
     },
     # ---- 可选软件：缺了不影响闭环，但 IDE/图形化流程会用到，缺了要提示 ----
+    # CubeMX 为 GUI 程序，不传 -v 以免误触发图形界面或超时
     "cubemx": {
         "bins": ["STM32CubeMX"], "env": "CMSK_CUBEMX", "cfg": "cubemx",
-        "ver": ["-v"], "need": False, "minv": (0, 0), "optional": True,
+        "ver": [], "need": False, "minv": (0, 0), "optional": True,
         "label": "STM32CubeMX（生成/改 .ioc 用）",
     },
     "cubeprog": {
@@ -112,11 +113,14 @@ _WIN_GLOBS = [
     r"%USERPROFILE%\toolchains\**\bin",
 ]
 _WIN_GLOBS += [
-    # STM32CubeMX
-    r"D:\CubeMx\STM32CubeMX.exe",
-    r"C:\Program Files\STMicroelectronics\STM32Cube\STM32CubeMX\STM32CubeMX.exe",
-    r"C:\Program Files (x86)\STMicroelectronics\STM32Cube\STM32CubeMX\STM32CubeMX.exe",
-    # STM32CubeProgrammer CLI（ST 的 bundle 目录带版本号）
+    # STM32CubeMX（目录而非 exe 文件）
+    r"D:\CubeMx",
+    r"C:\Program Files\STMicroelectronics\STM32Cube\STM32CubeMX",
+    r"C:\Program Files (x86)\STMicroelectronics\STM32Cube\STM32CubeMX",
+    # STM32Cube bundle 目录（带版本号）
+    r"%LOCALAPPDATA%\stm32cube\bundles\gnu-tools-for-stm32\*\bin",
+    r"%LOCALAPPDATA%\stm32cube\bundles\cmake\*\bin",
+    r"%LOCALAPPDATA%\stm32cube\bundles\ninja\*\bin",
     r"%LOCALAPPDATA%\stm32cube\bundles\programmer\*\bin",
     r"C:\Program Files\STMicroelectronics\STM32Cube\STM32CubeProgrammer\bin",
     # CLion
@@ -151,18 +155,22 @@ def _search_dirs():
     pats = _WIN_GLOBS if IS_WIN else _NIX_GLOBS
     seen, dirs = set(), []
     for d in _glob_candidates(pats):
-        d = os.path.normcase(os.path.abspath(d))
-        if d not in seen:
-            seen.add(d)
-            dirs.append(d)
+        abs_d = os.path.abspath(d)
+        key = os.path.normcase(abs_d)
+        if key not in seen:
+            seen.add(key)
+            dirs.append(abs_d)
     return dirs
 
 
 def _looks_like(bins, path):
     base = os.path.basename(path).lower()
+    exts = (".exe", ".cmd", ".bat", "") if IS_WIN else ("",)
     for b in bins:
-        if base == (b + EXE).lower() or base == b.lower():
-            return True
+        bl = b.lower()
+        for ext in exts:
+            if base == bl + ext:
+                return True
     return False
 
 
@@ -200,7 +208,8 @@ def find_tool(name, cfg=None, search_dirs=None):
             for fn in os.listdir(d):
                 full = os.path.join(d, fn)
                 if os.path.isfile(full) and _looks_like(spec["bins"], full):
-                    return os.path.abspath(full)
+                    if IS_WIN or os.access(full, os.X_OK):
+                        return os.path.abspath(full)
         except OSError:
             continue
     return None
@@ -275,9 +284,13 @@ def find_openocd_scripts(openocd_path, cfg=None):
     if not openocd_path:
         return None
     cands = []
-    p = (cfg or {}).get("paths") or {}
+    cfg = cfg or {}
+    p = cfg.get("paths") or {}
     if p.get("openocd_scripts"):
-        cands.append(_expand(p["openocd_scripts"]))
+        sp = _expand(p["openocd_scripts"])
+        if not os.path.isabs(sp):
+            sp = os.path.join(cfg.get("_root", "."), sp)
+        cands.append(sp)
     root = os.path.dirname(os.path.dirname(openocd_path))     # .../bin/openocd -> 包根
     cands += [
         os.path.join(root, "openocd", "scripts"),
@@ -293,12 +306,19 @@ def find_openocd_scripts(openocd_path, cfg=None):
     return None
 
 
-def load_project_config(path):
+def load_project_config(path, root=None):
     if not path or not os.path.isfile(path):
         return {}
     with open(path, "r", encoding="utf-8") as f:
         cfg = json.load(f)
-    cfg["_root"] = os.path.dirname(os.path.abspath(path))
+    if root:
+        cfg["_root"] = os.path.abspath(root)
+    else:
+        cfg_dir = os.path.dirname(os.path.abspath(path))
+        if os.path.basename(cfg_dir).lower() == "config":
+            cfg["_root"] = os.path.dirname(cfg_dir)
+        else:
+            cfg["_root"] = cfg_dir
     return cfg
 
 

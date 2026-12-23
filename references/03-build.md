@@ -88,7 +88,7 @@ cmake --build --preset Release 2>&1 | grep -E "error:|undefined reference|No suc
 `flash_loop.py` 会在编译前后各取一次 `sha256`：
 
 - 变了 → 继续烧
-- 没变 → **exit 5**（"没有新产物，禁止烧"），因为烧旧固件会得出完全错误的结论
+- 没变 → **exit 5**（"没有新产物，禁止烧"），因为烧旧固件会得出完全错误的结论（若确需重烧同一版，可加 `--allow-unchanged`）
 
 手工等价检查：
 

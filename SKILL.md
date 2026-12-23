@@ -18,6 +18,8 @@ python scripts/env_doctor.py            # 人读
 python scripts/env_doctor.py --json     # 机器读（AI 用这个）
 python scripts/env_doctor.py --install-hints   # 只打印缺项的安装命令
 python scripts/env_doctor.py --probe-net       # 额外实测下载源连通性
+python scripts/env_doctor.py --project <目录>  # 指定工程目录（未传则向上搜索）
+python scripts/env_doctor.py --allow-no-probe  # 允许未插探针（仅编译预检用）
 ```
 
 退出码 **0 = 齐全**；**6 = 缺工具/探针/串口**。**不要**在 exit 6 时继续烧录——先按提示装。
@@ -33,6 +35,7 @@ python scripts/env_doctor.py --probe-net       # 额外实测下载源连通性
 ```
 1 config/project.json 的 paths.<tool>     ← 显式优先
 2 环境变量 CMSK_GCC / CMSK_GDB / CMSK_OPENOCD / CMSK_PYOCD / CMSK_CMAKE / CMSK_NINJA / CMSK_PYTHON
+  （可选软件：CMSK_CUBEMX / CMSK_CUBEPROG / CMSK_CLION / CMSK_VSCODE）
 3 PATH（shutil.which）
 4 常见安装位置（Windows: winget Packages、%USERPROFILE%\.xpack、C:\xpack*、
    Program Files\Arm GNU Toolchain、D:/toolchains；Linux/macOS: /opt、/usr/local、
@@ -65,6 +68,10 @@ python scripts/env_doctor.py --probe-net       # 额外实测下载源连通性
 
 ```bash
 python scripts/flash_loop.py --project . --config config/project.json
+# 仅编译（不连探针）：
+python scripts/flash_loop.py --project . --dry-run
+# 修好接线/探针后重烧同一版固件（跳过 sha256 未变化保护）：
+python scripts/flash_loop.py --project . --allow-unchanged
 ```
 
 ```
@@ -118,7 +125,7 @@ python scripts/flash_loop.py --project . --config config/project.json
 | 烧完行为没变 | 烧到了旧产物 / 编译被跳过（看 ② 新鲜度） |
 | Release 断点无效 | `-Os -g0`，换 `Debug`/`RelWithDebInfo` |
 
-完整 12 条见 [references/07-troubleshooting.md](references/07-troubleshooting.md)。
+完整 16 条见 [references/07-troubleshooting.md](references/07-troubleshooting.md)。
 
 ---
 
